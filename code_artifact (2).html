@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>马来西亚历史互动扭蛋机 · 课堂探索版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at 20% 20%, #e0f2fe 0%, #fef9c3 45%, #dbeafe 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 扭蛋机机身质感与渐变 */
+    .gacha-body {
+      background: linear-gradient(145deg, #1d4ed8 0%, #1e3a8a 65%, #172554 100%);
+      box-shadow:
+        0 20px 45px -10px rgba(30, 58, 138, 0.45),
+        inset 0 4px 12px rgba(255, 255, 255, 0.35),
+        inset 0 -8px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .gacha-top-cap {
+      background: linear-gradient(180deg, #facc15 0%, #eab308 70%, #ca8a04 100%);
+      box-shadow: inset 0 4px 8px rgba(255, 255, 255, 0.6), 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    /* 玻璃球仓反光效果 */
+    .glass-dome {
+      background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.65) 0%, rgba(224, 242, 254, 0.25) 45%, rgba(147, 197, 253, 0.18) 100%);
+      box-shadow:
+        inset 0 10px 25px rgba(255, 255, 255, 0.75),
+        inset 0 -12px 24px rgba(30, 58, 138, 0.28),
+        0 8px 20px rgba(0, 0, 0, 0.15);
+      border: 4px solid rgba(255, 255, 255, 0.8);
+    }
+
+    /* 旋转拧开关手柄 */
+    .crank-wheel {
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f1f5f9 60%, #cbd5e1 100%);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 2px 6px #ffffff;
+      transition: transform 0.75s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .crank-wheel:hover:not(:disabled) {
+      transform: scale(1.05);
+    }
+    .crank-wheel:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    .crank-bar {
+      background: linear-gradient(90deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%);
+      box-shadow: 0 4px 8px rgba(185, 28, 28, 0.4), inset 0 2px 3px rgba(255, 255, 255, 0.5);
+    }
+
+    /* 出蛋口洞口 */
+    .chute-hole {
+      background: radial-gradient(circle at 50% 20%, #0f172a 0%, #020617 85%);
+      box-shadow: inset 0 10px 18px rgba(0, 0, 0, 0.9), 0 2px 4px rgba(255, 255, 255, 0.25);
+    }
+
+    /* 机身震动动画 */
+    @keyframes machineShake {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      20% { transform: translateX(-6px) rotate(-1.2deg); }
+      40% { transform: translateX(6px) rotate(1.2deg); }
+      60% { transform: translateX(-4px) rotate(-0.8deg); }
+      80% { transform: translateX(4px) rotate(0.8deg); }
+    }
+    .animate-shake {
+      animation: machineShake 0.45s ease-in-out 2;
+    }
+
+    /* 扭蛋掉出动画 */
+    @keyframes capsuleDrop {
+      0% { transform: translateY(-75px) scale(0.45) rotate(-180deg); opacity: 0; }
+      60% { transform: translateY(12px) scale(1.05) rotate(20deg); opacity: 1; }
+      80% { transform: translateY(-6px) scale(0.98) rotate(-8deg); opacity: 1; }
+      100% { transform: translateY(0px) scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-capsule-drop {
+      animation: capsuleDrop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 开蛋上下壳裂开动画 */
+    @keyframes popOpenTop {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(-90px) rotate(-25deg); opacity: 0; }
+    }
+    @keyframes popOpenBottom {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(90px) rotate(20deg); opacity: 0; }
+    }
+    .crack-top {
+      animation: popOpenTop 0.55s ease-out forwards;
+    }
+    .crack-bottom {
+      animation: popOpenBottom 0.55s ease-out forwards;
+    }
+
+    /* 卡片弹现动画 */
+    @keyframes cardReveal {
+      0% { transform: scale(0.5) translateY(30px); opacity: 0; }
+      70% { transform: scale(1.04) translateY(-4px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-card-reveal {
+      animation: cardReveal 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* SSR 流光边框 */
+    .ssr-glow {
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.75), 0 12px 24px rgba(0, 0, 0, 0.25);
+      border: 3px solid #facc15;
+    }
+    .sr-glow {
+      box-shadow: 0 0 22px rgba(168, 85, 247, 0.55), 0 10px 20px rgba(0, 0, 0, 0.2);
+      border: 3px solid #c084fc;
+    }
+    .r-glow {
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.45), 0 10px 20px rgba(0, 0, 0, 0.15);
+      border: 3px solid #60a5fa;
+    }
+
+    /* 按钮悬浮脉动 */
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
+      70% { box-shadow: 0 0 0 14px rgba(250, 204, 21, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+    }
+    .pulse-cta {
+      animation: pulseRing 2s infinite;
+    }
+
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.6);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between">
+
+  <!-- 顶部导航与状态栏 -->
+  <header class="w-full bg-white/85 backdrop-blur-md border-b border-blue-100 shadow-sm sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 标题区 -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-yellow-400 flex items-center justify-center text-white font-black text-xl shadow-md">
+          🇲🇾
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-black text-blue-950 tracking-tight leading-tight">
+            马来西亚成立历史 · 幸运扭蛋机
+          </h1>
+          <p class="text-xs text-slate-500 font-medium">1963 马来西亚建国领袖与代表 · 课堂互动抽卡与测验</p>
+        </div>
+      </div>
+
+      <!-- 模式切换标签 -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/80 shadow-inner">
+        <button id="tab-collection" onclick="switchMode('collection')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-blue-600 text-white shadow">
+          🎴 领袖图鉴抽卡
+        </button>
+        <button id="tab-quiz" onclick="switchMode('quiz')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-blue-700">
+          🧠 扭蛋答题挑战
+        </button>
+        <button id="tab-custom" onclick="switchMode('custom')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-blue-700">
+          🎁 自定义名单/奖池
+        </button>
+      </div>
+
+      <!-- 右上角状态与功能按钮 -->
+      <div class="flex items-center gap-2">
+        <!-- 图鉴进度按钮（在图鉴模式显示） -->
+        <button id="btn-dex-modal" onclick="openDexModal()" class="flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm">
+          <span>📖 图鉴收集</span>
+          <span id="dex-progress-badge" class="bg-amber-500 text-white px-2 py-0.5 rounded-lg text-xs font-black">0/11</span>
+        </button>
+
+        <!-- 答题积分显示（在答题模式显示） -->
+        <div id="quiz-score-bar" class="hidden items-center gap-2 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-indigo-900">
+          <span>🏆 积分: <strong id="score-val" class="text-indigo-600 text-base">0</strong></span>
+          <span class="text-slate-300">|</span>
+          <span>🔥 连击: <strong id="combo-val" class="text-orange-500">0</strong></span>
+        </div>
+
+        <!-- 教师自定义设置按钮 -->
+        <button onclick="openSettingsModal()" title="自定义学生名单/奖池设置" class="p-2 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 border border-slate-200 transition">
+          ⚙️
+        </button>
+
+        <!-- 音效静音开关 -->
+        <button id="btn-mute" onclick="toggleMute()" title="开启/关闭音效" class="p-2 rounded-xl bg-slate-100 hover:bg-blue-100 text-slate-700 border border-slate-200 transition">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主体内容区域 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+
+    <!-- 左侧：拟物化扭蛋机主体 (占7列) -->
+    <div class="lg:col-span-7 flex flex-col items-center justify-center">
+      <!-- 模式提示横幅 -->
+      <div id="mode-banner" class="mb-3 px-4 py-1.5 rounded-full bg-white/90 border border-blue-200 shadow-sm text-xs sm:text-sm font-bold text-blue-900 flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+        <span id="mode-banner-text">当前模式：历史领袖图鉴抽卡 — 点击旋钮摇出1963建国功臣！</span>
+      </div>
+
+      <!-- 扭蛋机外框 -->
+      <div id="gacha-machine" class="relative w-full max-w-[390px] sm:max-w-[420px] flex flex-col items-center select-none">
+
+        <!-- 顶盖 -->
+        <div class="gacha-top-cap w-[82%] h-10 rounded-t-[36px] border-x-4 border-t-4 border-yellow-200 flex items-center justify-center relative z-10">
+          <div class="bg-red-600 text-yellow-200 text-xs font-black tracking-widest px-4 py-0.5 rounded-full shadow-inner border border-yellow-300/60">
+            ★ MALAYSIA 1963 GACHA ★
+          </div>
+        </div>
+
+        <!-- 透明玻璃球仓 (内置物理弹跳 Canvas) -->
+        <div class="glass-dome relative w-[92%] h-[250px] sm:h-[275px] rounded-[42px] -mt-1 overflow-hidden flex items-center justify-center z-10">
+          <canvas id="capsule-canvas" class="w-full h-full block"></canvas>
+          <!-- 玻璃高光装饰 -->
+          <div class="pointer-events-none absolute top-4 left-6 w-16 h-6 bg-white/55 rounded-full -rotate-25 blur-[1px]"></div>
+          <div class="pointer-events-none absolute top-12 left-4 w-5 h-5 bg-white/45 rounded-full"></div>
+          <!-- 晃动按钮（额外趣味交互） -->
+          <button onclick="shakeMachineManual()" class="absolute bottom-2.5 right-3 bg-white/80 hover:bg-white text-blue-900 text-xs font-bold px-2.5 py-1 rounded-full shadow border border-blue-200 transition active:scale-95">
+            👋 摇一摇球仓
+          </button>
+        </div>
+
+        <!-- 下半部分机身（投币口、旋转手柄、出蛋口） -->
+        <div class="gacha-body w-[95%] rounded-b-[44px] rounded-t-2xl -mt-3 pt-6 pb-6 px-6 border-4 border-blue-400/40 relative z-20 flex flex-col items-center">
+
+          <!-- 装饰灯带 -->
+          <div class="w-full flex justify-between items-center px-3 mb-4">
+            <span class="w-3 h-3 rounded-full bg-yellow-300 shadow-[0_0_8px_#fde047]"></span>
+            <div class="bg-blue-950/80 border border-yellow-400/50 px-4 py-1 rounded-xl text-yellow-300 text-xs font-bold tracking-wider">
+              <span id="machine-lcd">READY · 点击旋钮扭蛋</span>
+            </div>
+            <span class="w-3 h-3 rounded-full bg-yellow-300 shadow-[0_0_8px_#fde047]"></span>
+          </div>
+
+          <!-- 控制中枢：左侧投币牌 + 中央大旋钮 -->
+          <div class="w-full flex items-center justify-around gap-3 my-1">
+            <!-- 投币装饰 -->
+            <div class="flex flex-col items-center bg-blue-950/60 p-3 rounded-2xl border border-blue-400/30">
+              <div class="w-3 h-11 bg-slate-900 rounded-full border-2 border-slate-400 shadow-inner flex items-center justify-center">
+                <div class="w-1 h-7 bg-yellow-400/80 rounded-full animate-pulse"></div>
+              </div>
+              <span class="text-[11px] text-blue-200 font-bold mt-1.5">FREE PLAY</span>
+            </div>
+
+            <!-- 核心拧开关旋钮 -->
+            <div class="relative flex flex-col items-center">
+              <button id="btn-crank" onclick="spinGacha()" class="crank-wheel pulse-cta w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-slate-300 flex items-center justify-center relative cursor-pointer focus:outline-none">
+                <div id="crank-bar" class="crank-bar w-24 sm:w-28 h-7 rounded-full flex items-center justify-between px-2.5">
+                  <span class="w-3 h-3 rounded-full bg-white/80"></span>
+                  <span class="text-white text-xs font-black tracking-wider">扭一下!</span>
+                  <span class="w-3 h-3 rounded-full bg-white/80"></span>
+                </div>
+              </button>
+            </div>
+
+            <!-- 计数面板 -->
+            <div class="flex flex-col items-center bg-blue-950/60 p-3 rounded-2xl border border-blue-400/30 min-w-[74px]">
+              <span class="text-[11px] text-blue-200 font-bold">已扭次数</span>
+              <span id="spin-count" class="text-2xl font-black text-yellow-400 mt-0.5">0</span>
+            </div>
+          </div>
+
+          <!-- 出蛋口与掉落区 -->
+          <div class="w-full mt-5 flex flex-col items-center">
+            <div class="chute-hole w-44 h-24 rounded-t-3xl rounded-b-2xl border-4 border-blue-400/40 relative flex items-center justify-center overflow-visible">
+              <span class="text-slate-600 text-xs font-bold tracking-widest">出蛋口</span>
+
+              <!-- 掉出的扭蛋球（可点击开蛋） -->
+              <div id="dropped-capsule" onclick="openDroppedCapsule()" class="hidden cursor-pointer absolute -bottom-3 w-20 h-20 rounded-full shadow-2xl border-2 border-white flex flex-col overflow-hidden hover:scale-110 transition-transform z-30" title="点击打开扭蛋！">
+                <div id="cap-top-half" class="w-full h-1/2 bg-rose-500 border-b-2 border-white/80 flex items-center justify-center">
+                  <div class="w-8 h-2 bg-white/40 rounded-full -mt-2"></div>
+                </div>
+                <div id="cap-bottom-half" class="w-full h-1/2 bg-white flex items-center justify-center">
+                  <span class="text-[10px] font-black text-slate-700 animate-bounce">点我开蛋!</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 机器底座脚垫 -->
+        <div class="w-[86%] flex justify-between px-6 -mt-1">
+          <div class="w-12 h-3 bg-slate-900 rounded-b-xl"></div>
+          <div class="w-12 h-3 bg-slate-900 rounded-b-xl"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：互动展示台 / 模式控制与实时记录 (占5列) -->
+    <div class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- 卡片1：当前模式操作说明与快捷选项 -->
+      <div class="bg-white/90 backdrop-blur rounded-3xl p-5 shadow-lg border border-blue-100">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="panel-title" class="text-base sm:text-lg font-black text-blue-950 flex items-center gap-2">
+            🎴 历史领袖图鉴模式
+          </h2>
+          <span id="panel-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">共 11 位领袖</span>
+        </div>
+
+        <!-- 模式一专属控制区 -->
+        <div id="controls-collection" class="space-y-3">
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            转动左侧扭蛋机，收集推动1963年马来西亚成立的 <strong class="text-blue-700">11位关键领袖与代表</strong>！支持按地区筛选或全图鉴随机抽取。
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span class="text-xs font-bold text-slate-500">区域卡池：</span>
+            <select id="region-filter" onchange="updatePoolCount()" class="text-xs font-bold bg-slate-100 border border-slate-300 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:border-blue-500">
+              <option value="ALL">全部地区 (11人)</option>
+              <option value="马来亚联合邦">马来亚联合邦 (5人)</option>
+              <option value="砂拉越">砂拉越 (3人)</option>
+              <option value="沙巴">沙巴 (2人)</option>
+              <option value="新加坡">新加坡 (1人)</option>
+            </select>
+            <label class="flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer ml-auto">
+              <input type="checkbox" id="chk-no-repeat-leader" class="rounded text-blue-600 w-4 h-4">
+              优先抽未收集
+            </label>
+          </div>
+          <!-- 稀有度概率说明 -->
+          <div class="grid grid-cols-3 gap-2 pt-2 text-center text-xs">
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-2">
+              <span class="font-black text-amber-600 block">SSR 核心领袖</span>
+              <span class="text-slate-500 text-[11px]">东姑 · 拉萨 · 李光耀等</span>
+            </div>
+            <div class="bg-purple-50 border border-purple-200 rounded-xl p-2">
+              <span class="font-black text-purple-600 block">SR 重要代表</span>
+              <span class="text-slate-500 text-[11px]">葛波与忠诚委员会代表</span>
+            </div>
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-2">
+              <span class="font-black text-blue-600 block">R 建国功臣</span>
+              <span class="text-slate-500 text-[11px]">各邦政党与社区领袖</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 模式二专属控制区 -->
+        <div id="controls-quiz" class="hidden space-y-3">
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            课堂闯关模式！每次摇出题目扭蛋并回答四选一历史选择题，答对获得积分与连击加成，适合投屏全班抢答！
+          </p>
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-indigo-50/80 p-3 rounded-2xl border border-indigo-100">
+            <label class="flex items-center gap-2 text-xs sm:text-sm font-bold text-indigo-950 cursor-pointer">
+              <input type="checkbox" id="chk-no-repeat-quiz" checked class="rounded text-indigo-600 w-4 h-4">
+              不重复出题（剩余 <span id="quiz-remaining-count" class="text-indigo-600 font-black">30</span>/30 题）
+            </label>
+            <button onclick="resetQuizProgress()" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 underline">
+              重置题库与积分
+            </button>
+          </div>
+        </div>
+
+        <!-- 模式三专属控制区 -->
+        <div id="controls-custom" class="hidden space-y-3">
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            老师课堂点名与奖励神器！当前自定义奖池共有 <strong id="custom-pool-count" class="text-emerald-600">0</strong> 个项目。
+          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openSettingsModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition">
+              ✏️ 编辑学生名单 / 奖品池
+            </button>
+            <label class="flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer ml-auto">
+              <input type="checkbox" id="chk-remove-drawn-custom" class="rounded text-emerald-600 w-4 h-4">
+              抽中后移出奖池（不重复点名）
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 卡片2：最近抽取记录 / 课堂动态榜 -->
+      <div class="bg-white/90 backdrop-blur rounded-3xl p-5 shadow-lg border border-blue-100 flex-1 flex flex-col min-h-[230px]">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm sm:text-base font-black text-slate-800 flex items-center gap-1.5">
+            📜 最近扭蛋记录
+          </h3>
+          <button onclick="clearHistory()" class="text-xs text-slate-400 hover:text-rose-500 font-bold transition">清空记录</button>
+        </div>
+
+        <div id="history-list" class="flex-1 space-y-2 overflow-y-auto max-h-[240px] pr-1">
+          <div class="text-center py-8 text-slate-400 text-xs">
+            还没有扭蛋记录哦，快点击左侧旋钮开始吧！
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ==================== 弹窗1：开蛋与结果展示弹窗 ==================== -->
+  <div id="result-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- 礼花特效 Canvas -->
+    <canvas id="confetti-canvas" class="pointer-events-none fixed inset-0 w-full h-full z-50"></canvas>
+
+    <!-- 动画过渡阶段：扭蛋裂开 -->
+    <div id="cracking-stage" class="flex flex-col items-center justify-center z-50">
+      <div class="relative w-36 h-36 flex flex-col items-center justify-center">
+        <div id="modal-cap-top" class="w-36 h-18 bg-rose-500 rounded-t-full border-4 border-white shadow-xl"></div>
+        <div class="w-12 h-12 rounded-full bg-yellow-300 animate-ping absolute"></div>
+        <div id="modal-cap-bottom" class="w-36 h-18 bg-white rounded-b-full border-4 border-white shadow-xl"></div>
+      </div>
+      <p class="text-white font-black text-lg mt-4 tracking-wider animate-pulse">正在开启扭蛋...</p>
+    </div>
+
+    <!-- 结果内容容器：模式一（领袖卡片）与模式三（自定义奖池） -->
+    <div id="reveal-card-stage" class="hidden relative z-50 w-full max-w-md animate-card-reveal">
+      <div id="reveal-card-box" class="bg-white rounded-3xl overflow-hidden shadow-2xl">
+        <!-- 卡片顶部横幅 -->
+        <div id="card-header-bg" class="p-5 text-white relative">
+          <div class="flex items-center justify-between">
+            <span id="card-rarity-badge" class="px-3 py-0.5 rounded-full text-xs font-black tracking-wider bg-yellow-400 text-slate-900 shadow">SSR 传说领袖</span>
+            <span id="card-region-badge" class="text-xs font-bold bg-black/25 px-3 py-1 rounded-full">马来亚联合邦</span>
+          </div>
+          <div class="mt-4 flex items-center gap-4">
+            <div id="card-avatar" class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur border-2 border-white/70 flex items-center justify-center text-3xl shadow-inner shrink-0">
+              👑
+            </div>
+            <div>
+              <h3 id="card-name" class="text-xl sm:text-2xl font-black tracking-tight leading-snug">东姑阿都拉曼</h3>
+              <p id="card-role" class="text-xs sm:text-sm text-white/90 font-medium mt-0.5">马来亚联合邦首相兼巫统领袖</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 卡片详细信息 -->
+        <div class="p-5 space-y-4 bg-white">
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100">
+            <div class="text-xs font-bold text-slate-400 mb-1">📌 历史贡献 / 详情说明</div>
+            <p id="card-desc" class="text-sm text-slate-700 leading-relaxed font-medium">
+              提出成立马来西亚的概念，并代表马来亚联合邦在伦敦签署《马来西亚协定》。
+            </p>
+          </div>
+
+          <div id="card-new-tag" class="hidden text-center text-xs font-black text-emerald-600 bg-emerald-50 py-1.5 rounded-xl border border-emerald-200">
+            ✨ 新图鉴点亮！图鉴收集进度已更新
+          </div>
+
+          <div class="flex gap-3 pt-1">
+            <button onclick="closeResultModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+              收下卡片
+            </button>
+            <button onclick="closeResultModal(); setTimeout(spinGacha, 200);" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md transition">
+              🎲 再扭一次
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结果内容容器：模式二（扭蛋答题挑战） -->
+    <div id="reveal-quiz-stage" class="hidden relative z-50 w-full max-w-xl animate-card-reveal">
+      <div class="bg-white rounded-3xl overflow-hidden shadow-2xl border-2 border-indigo-200">
+        <!-- 题目头部 -->
+        <div class="bg-gradient-to-r from-indigo-600 to-blue-600 px-6 py-4 text-white flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="bg-yellow-400 text-indigo-950 text-xs font-black px-2.5 py-0.5 rounded-lg">答题扭蛋</span>
+            <span id="quiz-q-number" class="text-sm font-bold text-indigo-100">第 1 题</span>
+          </div>
+          <span class="text-xs font-bold bg-white/20 px-3 py-1 rounded-full">答对 +15 分</span>
+        </div>
+
+        <!-- 题干与选项 -->
+        <div class="p-6 space-y-4">
+          <h3 id="quiz-question-text" class="text-base sm:text-lg font-black text-slate-800 leading-relaxed">
+            题目加载中...
+          </h3>
+
+          <div id="quiz-options-container" class="grid grid-cols-1 gap-2.5">
+            <!-- 动态生成 A/B/C/D 选项按钮 -->
+          </div>
+
+          <!-- 答题反馈区 -->
+          <div id="quiz-feedback" class="hidden rounded-2xl p-3.5 text-sm font-bold"></div>
+
+          <!-- 底部操作按钮 -->
+          <div id="quiz-footer-btns" class="hidden flex gap-3 pt-2">
+            <button onclick="closeResultModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+              返回扭蛋机
+            </button>
+            <button onclick="closeResultModal(); setTimeout(spinGacha, 200);" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-bold text-sm shadow-md transition">
+              🎲 下一颗题目扭蛋
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗2：全套领袖图鉴册 ==================== -->
+  <div id="dex-modal" class="hidden fixed inset-0 z-40 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-4xl max-h-[88vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-blue-900 to-blue-700 text-white flex items-center justify-between">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black flex items-center gap-2">
+            📖 1963 马来西亚成立领袖图鉴
+          </h2>
+          <p class="text-xs text-blue-200 mt-0.5">已解锁 <span id="dex-modal-count" class="font-black text-yellow-300">0</span> / 11 位历史领袖</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="unlockAllDexDemo()" class="text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-xl font-bold transition">
+            一键全解锁（教师预览）
+          </button>
+          <button onclick="resetDex()" class="text-xs bg-rose-500/80 hover:bg-rose-500 text-white px-3 py-1.5 rounded-xl font-bold transition">
+            重置进度
+          </button>
+          <button onclick="closeDexModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div id="dex-grid" class="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 bg-slate-50">
+        <!-- 动态渲染11张卡片 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗3：教师自定义奖池 / 名单设置 ==================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-40 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between">
+        <h2 class="text-lg font-black">⚙️ 自定义学生名单 / 课堂奖池</h2>
+        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <p class="text-xs sm:text-sm text-slate-600">
+          每行输入一个名字或奖品（支持直接从 Excel 复制粘贴），保存后即可切换到<strong>“🎁 自定义名单/奖池”</strong>模式进行抽取！
+        </p>
+
+        <!-- 快捷预设模板按钮 -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="loadPreset('rewards')" class="text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 px-3 py-1.5 rounded-xl transition">
+            🎁 载入课堂奖励预设
+          </button>
+          <button onclick="loadPreset('students')" class="text-xs font-bold bg-blue-100 hover:bg-blue-200 text-blue-800 px-3 py-1.5 rounded-xl transition">
+            🧑‍🎓 载入示例学生名单
+          </button>
+          <button onclick="loadPreset('groups')" class="text-xs font-bold bg-purple-100 hover:bg-purple-200 text-purple-800 px-3 py-1.5 rounded-xl transition">
+            🚩 载入历史小组任务
+          </button>
+        </div>
+
+        <textarea id="custom-items-textarea" rows="7" class="w-full rounded-2xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none p-3.5 text-sm font-medium text-slate-700" placeholder="例如：&#10;免作业一次&#10;平时分 +5 分&#10;神秘小贴纸&#10;指定下一位同学回答"></textarea>
+
+        <div class="flex justify-end gap-3 pt-2">
+          <button onclick="closeSettingsModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+            取消
+          </button>
+          <button onclick="saveCustomPool()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow transition">
+            保存并应用到扭蛋机
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 bg-slate-900/90 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-full shadow-xl">
+    提示信息
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 核心数据定义：11位历史领袖图鉴 + 30道精选选择题题库
+    // =========================================================================
+    const LEADERS_DATA = [
+      {
+        id: 'tunku',
+        name: '东姑阿都拉曼',
+        role: '马来亚联合邦首相兼巫统领袖',
+        region: '马来亚联合邦',
+        rarity: 'SSR',
+        avatar: '👑',
+        desc: '提出成立马来西亚的概念，领导建国谈判，并代表马来亚联合邦在伦敦签署《马来西亚协定》。'
+      },
+      {
+        id: 'razak',
+        name: '敦阿都拉萨',
+        role: '马来亚联合邦副首相兼巫统领袖',
+        region: '马来亚联合邦',
+        rarity: 'SSR',
+        avatar: '🏛️',
+        desc: '马来亚联合邦副首相兼巫统领袖，积极参与推动成立马来西亚及跨政府委员会（IGC）相关协调工作。'
+      },
+      {
+        id: 'leekuanyew',
+        name: '李光耀',
+        role: '新加坡人民行动党（PAP）领袖',
+        region: '新加坡',
+        rarity: 'SSR',
+        avatar: '🦁',
+        desc: '新加坡人民行动党（PAP）领袖，积极支持成立马来西亚以阻断共产主义势力在新加坡的扩张。'
+      },
+      {
+        id: 'jugah',
+        name: '敦天猛公朱加巴里恩',
+        role: '砂拉越保守党领袖',
+        region: '砂拉越',
+        rarity: 'SSR',
+        avatar: '🦅',
+        desc: '砂拉越保守党领袖，提议并参与马来西亚忠诚委员会，也是1963年在伦敦签署《马来西亚协定》的代表之一。'
+      },
+      {
+        id: 'stephens',
+        name: '敦莫哈末弗亚史蒂芬',
+        role: '卡达山民族统一机构（UNKO）领袖',
+        region: '沙巴',
+        rarity: 'SR',
+        avatar: '⛰️',
+        desc: '英文名 Donald Stephens，卡达山民族统一机构（UNKO）领袖，倡议成立马来西亚忠诚委员会（JSKM）。'
+      },
+      {
+        id: 'mustapha_sabah',
+        name: '敦拿督慕斯达法哈仑',
+        role: '沙巴民族统一机构（USNO）领袖',
+        region: '沙巴',
+        rarity: 'SR',
+        avatar: '🌟',
+        desc: '沙巴民族统一机构（USNO）领袖，在沙巴各地积极向沙巴人民解释成立马来西亚的缘由与益处。'
+      },
+      {
+        id: 'ningkan',
+        name: '史蒂芬卡隆宁甘',
+        role: '砂拉越国民党（SNAP）领袖',
+        region: '砂拉越',
+        rarity: 'SR',
+        avatar: '🛡️',
+        desc: '封衔丹斯里拿督阿玛，砂拉越国民党（SNAP）领袖，大力推动成立砂拉越联盟与成立马来西亚。'
+      },
+      {
+        id: 'wongpownEE',
+        name: '王保尼（丹斯里）',
+        role: '马华公会（MCA）领袖',
+        region: '马来亚联合邦',
+        rarity: 'SR',
+        avatar: '📜',
+        desc: '马华领袖，担任葛波委员会（Cobbold Commission）马来亚联合邦代表之一，赴沙砂考察民意。'
+      },
+      {
+        id: 'ghazali',
+        name: '敦莫哈末嘉扎里莎菲宜',
+        role: '马来亚联合邦外交部秘书长',
+        region: '马来亚联合邦',
+        rarity: 'R',
+        avatar: '🌐',
+        desc: '担任外交部秘书长，作为葛波委员会马来亚联合邦代表之一，在外交与民意调研中发挥关键作用。'
+      },
+      {
+        id: 'sambanthan',
+        name: '敦善班丹',
+        role: '印度国大党（MIC）领袖',
+        region: '马来亚联合邦',
+        rarity: 'R',
+        avatar: '🤝',
+        desc: '印度国大党领袖，参与审阅葛波委员会报告，凝聚各族对成立马来西亚的共识。'
+      },
+      {
+        id: 'abang',
+        name: '拿督班达阿邦哈芝慕斯达法',
+        role: '砂拉越国家党（PANAS）领袖',
+        region: '砂拉越',
+        rarity: 'R',
+        avatar: '🌺',
+        desc: 'Abang Haji Mustapha，砂拉越国家党（Parti Negara Sarawak）领袖，参与推动砂拉越加入马来西亚的政治进程。'
+      }
+    ];
+
+    // 30道选择题题库（与之前生成的BlastRoom题库完全同步）
+    const QUIZ_DATA = [
+      { q: "谁提出成立马来西亚的概念，并代表马来亚联合邦在伦敦签署《马来西亚协定》？", options: ["东姑阿都拉曼", "敦阿都拉萨", "敦善班丹", "李光耀"], ans: 0 },
+      { q: "东姑阿都拉曼在推动成立马来西亚时担任什么职务？", options: ["马来亚联合邦外交部秘书长", "马来亚联合邦首相兼巫统领袖", "马来亚联合邦副首相", "马华领袖"], ans: 1 },
+      { q: "哪位马来亚联合邦副首相兼巫统领袖积极参与推动及跨政府委员会相关工作？", options: ["王保尼", "敦善班丹", "敦阿都拉萨", "敦莫哈末嘉扎里莎菲宜"], ans: 2 },
+      { q: "敦阿都拉萨在成立马来西亚的进程中主要参与了哪项重要机构的工作？", options: ["马来西亚忠诚委员会", "葛波委员会代表", "新加坡人民行动党", "跨政府委员会"], ans: 3 },
+      { q: "下列哪位马华领袖曾担任葛波委员会（Cobbold Commission）的马来亚联合邦代表之一？", options: ["王保尼（丹斯里）", "敦善班丹", "东姑阿都拉曼", "敦阿都拉萨"], ans: 0 },
+      { q: "王保尼（丹斯里）所属的政党及在成立马来西亚中的身份是什么？", options: ["巫统领袖；签署《马来西亚协定》", "马华领袖；葛波委员会联合邦代表之一", "印度国大党领袖；审阅葛波委员会报告", "砂拉越国民党领袖；推动砂拉越联盟"], ans: 1 },
+      { q: "哪位马来亚联合邦外交部秘书长曾担任葛波委员会的联合邦代表之一？", options: ["敦阿都拉萨", "王保尼", "敦莫哈末嘉扎里莎菲宜", "敦善班丹"], ans: 2 },
+      { q: "敦莫哈末嘉扎里莎菲宜在担任葛波委员会联合邦代表时，其政府职务是什么？", options: ["马来亚联合邦首相", "马来亚联合邦副首相", "沙巴首席部长", "外交部秘书长"], ans: 3 },
+      { q: "哪位印度国大党领袖参与审阅了葛波委员会报告？", options: ["敦善班丹", "王保尼", "东姑阿都拉曼", "敦莫哈末嘉扎里莎菲宜"], ans: 0 },
+      { q: "敦善班丹在成立马来西亚过程中的主要贡献是什么？", options: ["在伦敦签署《马来西亚协定》", "参与审阅葛波委员会报告", "倡议成立马来西亚忠诚委员会", "担任跨政府委员会主席"], ans: 1 },
+      { q: "哪位砂拉越保守党领袖提议并参与马来西亚忠诚委员会，并于1963年在伦敦签署《马来西亚协定》？", options: ["史蒂芬卡隆宁甘", "拿督班达阿邦哈芝慕斯达法", "敦天猛公朱加巴里恩", "敦莫哈末弗亚史蒂芬"], ans: 2 },
+      { q: "敦天猛公朱加巴里恩（Temenggong Jugah）领导的是哪一个政党？", options: ["砂拉越国民党（SNAP）", "砂拉越国家党（PANAS）", "沙巴民族统一机构（USNO）", "砂拉越保守党"], ans: 3 },
+      { q: "下列哪位砂拉越领袖于1963年亲赴伦敦代表签署《马来西亚协定》？", options: ["敦天猛公朱加巴里恩", "史蒂芬卡隆宁甘", "拿督班达阿邦哈芝慕斯达法", "敦拿督慕斯达法哈仑"], ans: 0 },
+      { q: "丹斯里拿督阿玛史蒂芬卡隆宁甘是哪一个政党的领袖？", options: ["砂拉越保守党", "砂拉越国民党（SNAP）", "砂拉越国家党", "卡达山民族统一机构（UNKO）"], ans: 1 },
+      { q: "史蒂芬卡隆宁甘在砂拉越积极推动成立了哪一个政治组织以配合成立马来西亚？", options: ["马来西亚忠诚委员会", "葛波委员会", "砂拉越联盟", "跨政府委员会"], ans: 2 },
+      { q: "拿督班达阿邦哈芝慕斯达法（Abang Haji Mustapha）是哪一个政党的领袖？", options: ["砂拉越保守党", "砂拉越国民党（SNAP）", "沙巴民族统一机构（USNO）", "砂拉越国家党（Parti Negara Sarawak）"], ans: 3 },
+      { q: "下列哪位领袖领导了“砂拉越国家党（Parti Negara Sarawak）”？", options: ["拿督班达阿邦哈芝慕斯达法", "敦天猛公朱加巴里恩", "史蒂芬卡隆宁甘", "敦莫哈末弗亚史蒂芬"], ans: 0 },
+      { q: "敦莫哈末弗亚史蒂芬（Donald Stephens）领导的是哪一个沙巴政党？", options: ["沙巴民族统一机构（USNO）", "卡达山民族统一机构（UNKO）", "砂拉越国民党（SNAP）", "新加坡人民行动党（PAP）"], ans: 1 },
+      { q: "哪位沙巴领袖倡议成立了“马来西亚忠诚委员会（JSKM）”？", options: ["敦拿督慕斯达法哈仑", "史蒂芬卡隆宁甘", "敦莫哈末弗亚史蒂芬（Donald Stephens）", "拿督班达阿邦哈芝慕斯达法"], ans: 2 },
+      { q: "敦拿督慕斯达法哈仑（Tun Datu Mustapha Harun）是哪一个政党的领袖？", options: ["卡达山民族统一机构（UNKO）", "砂拉越保守党", "砂拉越国家党", "沙巴民族统一机构（USNO）"], ans: 3 },
+      { q: "哪位沙巴民族统一机构（USNO）领袖积极向沙巴人民解释成立马来西亚的缘由？", options: ["敦拿督慕斯达法哈仑", "敦莫哈末弗亚史蒂芬", "王保尼", "敦天猛公朱加巴里恩"], ans: 0 },
+      { q: "新加坡人民行动党（PAP）领袖李光耀支持成立马来西亚的主要原因是什么？", options: ["为了担任葛波委员会主席", "阻断共产主义在新加坡的扩张", "推动成立砂拉越联盟", "审阅跨政府委员会报告"], ans: 1 },
+      { q: "下列哪两位领袖分别担任葛波委员会（Cobbold Commission）的马来亚联合邦代表？", options: ["东姑阿都拉曼 与 敦阿都拉萨", "敦善班丹 与 李光耀", "王保尼 与 敦莫哈末嘉扎里莎菲宜", "敦天猛公朱加巴里恩 与 史蒂芬卡隆宁甘"], ans: 2 },
+      { q: "下列哪组“领袖与政党”的配对是完全正确的？", options: ["敦莫哈末弗亚史蒂芬 —— 沙巴民族统一机构（USNO）", "敦拿督慕斯达法哈仑 —— 卡达山民族统一机构（UNKO）", "史蒂芬卡隆宁甘 —— 砂拉越国家党", "李光耀 —— 新加坡人民行动党（PAP）"], ans: 3 },
+      { q: "下列哪两位领袖都曾积极参与或倡议成立“马来西亚忠诚委员会”？", options: ["敦天猛公朱加巴里恩 与 敦莫哈末弗亚史蒂芬", "王保尼 与 敦善班丹", "东姑阿都拉曼 与 李光耀", "敦阿都拉萨 与 敦莫哈末嘉扎里莎菲宜"], ans: 0 },
+      { q: "在葛波委员会报告出炉后，哪位印度国大党领袖参与了审阅报告的工作？", options: ["王保尼", "敦善班丹", "敦阿都拉萨", "敦莫哈末嘉扎里莎菲宜"], ans: 1 },
+      { q: "以下哪一位不属于来自砂拉越的建国领袖或代表？", options: ["敦天猛公朱加巴里恩", "史蒂芬卡隆宁甘", "敦拿督慕斯达法哈仑", "拿督班达阿邦哈芝慕斯达法"], ans: 2 },
+      { q: "以下哪一位不属于来自沙巴的建国领袖或代表？", options: ["敦莫哈末弗亚史蒂芬", "敦拿督慕斯达法哈仑", "Donald Stephens", "史蒂芬卡隆宁甘"], ans: 3 },
+      { q: "1963年在伦敦签署《马来西亚协定》的代表中，包含下列哪两位领袖？", options: ["东姑阿都拉曼 与 敦天猛公朱加巴里恩", "王保尼 与 敦莫哈末嘉扎里莎菲宜", "敦善班丹 与 拿督班达阿邦哈芝慕斯达法", "敦阿都拉萨 与 敦拿督慕斯达法哈仑"], ans: 0 },
+      { q: "哪位领袖所属的政党是“卡达山民族统一机构（UNKO）”？", options: ["敦拿督慕斯达法哈仑", "敦莫哈末弗亚史蒂芬", "史蒂芬卡隆宁甘", "敦天猛公朱加巴里恩"], ans: 1 }
+    ];
+
+    // =========================================================================
+    // 2. 应用状态管理
+    // =========================================================================
+    let currentMode = 'collection'; // 'collection' | 'quiz' | 'custom'
+    let isSpinning = false;
+    let isMuted = false;
+    let crankAngle = 0;
+    let spinCount = 0;
+
+    // 图鉴状态
+    let unlockedLeaders = new Set(JSON.parse(localStorage.getItem('my_gacha_dex') || '[]'));
+
+    // 答题状态
+    let quizScore = 0;
+    let quizCombo = 0;
+    let usedQuizIndices = new Set();
+    let currentQuizObj = null;
+    let currentQuizIndex = -1;
+    let quizAnswered = false;
+
+    // 自定义奖池状态
+    const DEFAULT_CUSTOM_POOL = [
+      "🌟 免今日历史作业一次",
+      "🏆 课堂表现分 +5 分",
+      "🎤 幸运小讲师：上台分享一句话",
+      "🍬 神秘课堂小礼物一份",
+      "🤝 指定一位好朋友一起回答问题",
+      "👏 全班为你鼓掌三秒钟"
+    ];
+    let customPool = JSON.parse(localStorage.getItem('my_gacha_custom_pool') || 'null') || [...DEFAULT_CUSTOM_POOL];
+
+    // 历史记录
+    let drawHistory = [];
+
+    // 暂存当前掉出的扭蛋内容
+    let pendingDrop = null;
+
+    // =========================================================================
+    // 3. Web Audio API 合成器（零外部音效依赖，清脆好玩）
+    // =========================================================================
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSound(type) {
+      if (isMuted) return;
+      try {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+
+        if (type === 'crank') {
+          // 机械齿轮咔嗒咔嗒声
+          for (let i = 0; i < 6; i++) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(260 + i * 35, now + i * 0.08);
+            osc.frequency.exponentialRampToValueAtTime(110, now + i * 0.08 + 0.05);
+            gain.gain.setValueAtTime(0.18, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.055);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.08);
+            osc.stop(now + i * 0.08 + 0.06);
+          }
+        } else if (type === 'drop') {
+          // 扭蛋掉落砰咚声
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.18);
+          osc.frequency.exponentialRampToValueAtTime(280, now + 0.32);
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } else if (type === 'open') {
+          // 开蛋惊喜上升和弦
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+            gain.gain.setValueAtTime(0.22, now + idx * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.45);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.07);
+            osc.stop(now + idx * 0.07 + 0.46);
+          });
+        } else if (type === 'correct') {
+          // 答对清脆双音叮咚
+          [587.33, 880].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+            gain.gain.setValueAtTime(0.25, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.36);
+          });
+        } else if (type === 'wrong') {
+          // 答错温和低音提示
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.32);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === 'shake') {
+          // 摇晃沙沙声
+          for (let i = 0; i < 4; i++) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(300 + Math.random() * 250, now + i * 0.06);
+            gain.gain.setValueAtTime(0.12, now + i * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.05);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.06);
+            osc.stop(now + i * 0.06 + 0.06);
+          }
+        }
+      } catch (e) {
+        // 忽略音频策略限制错误
+      }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      document.getElementById('btn-mute').textContent = isMuted ? '🔇' : '🔊';
+      showToast(isMuted ? '已静音' : '音效已开启');
+    }
+
+    // =========================================================================
+    // 4. 透明玻璃球仓物理模拟（Canvas 彩球弹跳与搅拌）
+    // =========================================================================
+    const canvas = document.getElementById('capsule-canvas');
+    const ctx = canvas.getContext('2d');
+    let balls = [];
+    const CAPSULE_COLORS = [
+      { top: '#f43f5e', bottom: '#ffffff' }, // 珊瑚红
+      { top: '#3b82f6', bottom: '#fef08a' }, // 宝蓝+鹅黄
+      { top: '#10b981', bottom: '#ffffff' }, // 翡翠绿
+      { top: '#f59e0b', bottom: '#fffbeb' }, // 琥珀金
+      { top: '#8b5cf6', bottom: '#f3e8ff' }, // 梦幻紫
+      { top: '#ec4899', bottom: '#ffffff' }, // 樱花粉
+      { top: '#06b6d4', bottom: '#ecfeff' }  // 天空青
+    ];
+
+    function resizeCapsuleCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+    }
+
+    function initCapsuleBalls() {
+      resizeCapsuleCanvas();
+      balls = [];
+      const count = 24;
+      const radius = Math.max(18, Math.min(23, canvas.width / 16));
+      for (let i = 0; i < count; i++) {
+        const colorPair = CAPSULE_COLORS[i % CAPSULE_COLORS.length];
+        balls.push({
+          x: radius + Math.random() * (canvas.width - radius * 2),
+          y: canvas.height * 0.35 + Math.random() * (canvas.height * 0.55),
+          vx: (Math.random() - 0.5) * 1.5,
+          vy: (Math.random() - 0.5) * 1.5,
+          r: radius,
+          angle: Math.random() * Math.PI * 2,
+          vAngle: (Math.random() - 0.5) * 0.03,
+          colors: colorPair
+        });
+      }
+    }
+
+    function stirBalls(power = 9) {
+      balls.forEach(b => {
+        b.vx += (Math.random() - 0.5) * power * 1.6;
+        b.vy -= Math.random() * power + 4;
+        b.vAngle = (Math.random() - 0.5) * 0.25;
+      });
+    }
+
+    function animateCapsuleBalls() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const gravity = 0.28;
+      const friction = 0.985;
+      const bounce = 0.62;
+
+      // 物理更新
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        b.vy += gravity;
+        b.vx *= friction;
+        b.vy *= friction;
+        b.x += b.vx;
+        b.y += b.vy;
+        b.angle += b.vAngle;
+        b.vAngle *= 0.97;
+
+        // 边界碰撞
+        if (b.x - b.r < 6) {
+          b.x = 6 + b.r;
+          b.vx = Math.abs(b.vx) * bounce;
+        } else if (b.x + b.r > canvas.width - 6) {
+          b.x = canvas.width - 6 - b.r;
+          b.vx = -Math.abs(b.vx) * bounce;
+        }
+
+        if (b.y - b.r < 8) {
+          b.y = 8 + b.r;
+          b.vy = Math.abs(b.vy) * bounce;
+        } else if (b.y + b.r > canvas.height - 6) {
+          b.y = canvas.height - 6 - b.r;
+          b.vy = -Math.abs(b.vy) * bounce;
+          if (Math.abs(b.vy) < 0.4) b.vy = 0;
+        }
+      }
+
+      // 球与球之间简易弹性碰撞
+      for (let i = 0; i < balls.length; i++) {
+        for (let j = i + 1; j < balls.length; j++) {
+          const b1 = balls[i];
+          const b2 = balls[j];
+          const dx = b2.x - b1.x;
+          const dy = b2.y - b1.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = b1.r + b2.r;
+          if (dist < minDist && dist > 0) {
+            const overlap = (minDist - dist) * 0.5;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            b1.x -= nx * overlap;
+            b1.y -= ny * overlap;
+            b2.x += nx * overlap;
+            b2.y += ny * overlap;
+
+            const dvx = b2.vx - b1.vx;
+            const dvy = b2.vy - b1.vy;
+            const dot = dvx * nx + dvy * ny;
+            if (dot < 0) {
+              const imp = dot * 0.7;
+              b1.vx += imp * nx;
+              b1.vy += imp * ny;
+              b2.vx -= imp * nx;
+              b2.vy -= imp * ny;
+            }
+          }
+        }
+      }
+
+      // 绘制每一颗双色扭蛋球
+      balls.forEach(b => {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.angle);
+
+        // 阴影
+        ctx.beginPath();
+        ctx.arc(2, 3, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.15)';
+        ctx.fill();
+
+        // 上半壳
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r, Math.PI, 0);
+        ctx.fillStyle = b.colors.top;
+        ctx.fill();
+
+        // 下半壳
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r, 0, Math.PI);
+        ctx.fillStyle = b.colors.bottom;
+        ctx.fill();
+
+        // 中缝线与外描边
+        ctx.beginPath();
+        ctx.moveTo(-b.r, 0);
+        ctx.lineTo(b.r, 0);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 球面高光
+        ctx.beginPath();
+        ctx.ellipse(-b.r * 0.35, -b.r * 0.38, b.r * 0.28, b.r * 0.14, -0.4, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.fill();
+
+        ctx.restore();
+      });
+
+      requestAnimationFrame(animateCapsuleBalls);
+    }
+
+    function shakeMachineManual() {
+      playSound('shake');
+      stirBalls(11);
+      const machine = document.getElementById('gacha-machine');
+      machine.classList.remove('animate-shake');
+      void machine.offsetWidth;
+      machine.classList.add('animate-shake');
+    }
+
+    // =========================================================================
+    // 5. 核心扭蛋逻辑（转动旋钮 -> 搅拌彩球 -> 掉出扭蛋 -> 自动或点击开蛋）
+    // =========================================================================
+    function spinGacha() {
+      if (isSpinning) return;
+
+      // 预先检查当前模式奖池是否为空
+      if (currentMode === 'custom' && customPool.length === 0) {
+        showToast('⚠️ 自定义奖池已空，请点击右上角⚙️添加名单或奖品！');
+        openSettingsModal();
+        return;
+      }
+
+      isSpinning = true;
+      const btnCrank = document.getElementById('btn-crank');
+      btnCrank.disabled = true;
+      btnCrank.classList.remove('pulse-cta');
+
+      // 隐藏上一次掉出的扭蛋
+      const droppedEl = document.getElementById('dropped-capsule');
+      droppedEl.classList.add('hidden');
+      droppedEl.classList.remove('animate-capsule-drop');
+
+      // 播放旋转与机器震动效果
+      playSound('crank');
+      crankAngle += 360;
+      document.getElementById('crank-bar').style.transform = `rotate(${crankAngle}deg)`;
+      document.getElementById('crank-bar').style.transition = 'transform 0.75s cubic-bezier(0.34, 1.56, 0.64, 1)';
+      document.getElementById('machine-lcd').textContent = 'SPINNING... 正在抽取';
+
+      const machine = document.getElementById('gacha-machine');
+      machine.classList.remove('animate-shake');
+      void machine.offsetWidth;
+      machine.classList.add('animate-shake');
+      stirBalls(13);
+
+      // 生成本次抽取结果
+      pendingDrop = generateDropResult();
+
+      // 800ms 后扭蛋从出蛋口掉出
+      setTimeout(() => {
+        playSound('drop');
+        spinCount++;
+        document.getElementById('spin-count').textContent = spinCount;
+        document.getElementById('machine-lcd').textContent = 'GET! 扭蛋已掉出';
+
+        // 随机设置掉出扭蛋的颜色
+        const colorPair = CAPSULE_COLORS[Math.floor(Math.random() * CAPSULE_COLORS.length)];
+        document.getElementById('cap-top-half').style.backgroundColor = colorPair.top;
+        document.getElementById('cap-bottom-half').style.backgroundColor = colorPair.bottom;
+        pendingDrop.colors = colorPair;
+
+        droppedEl.classList.remove('hidden');
+        droppedEl.classList.add('animate-capsule-drop');
+
+        // 掉出后 0.65 秒自动弹出开蛋界面（同时允许用户直接点击）
+        setTimeout(() => {
+          if (pendingDrop) {
+            openDroppedCapsule();
+          }
+          isSpinning = false;
+          btnCrank.disabled = false;
+          btnCrank.classList.add('pulse-cta');
+          document.getElementById('machine-lcd').textContent = 'READY · 点击旋钮扭蛋';
+        }, 680);
+      }, 800);
+    }
+
+    // 根据当前模式抽取数据
+    function generateDropResult() {
+      if (currentMode === 'collection') {
+        const region = document.getElementById('region-filter').value;
+        const preferUncollected = document.getElementById('chk-no-repeat-leader').checked;
+
+        let pool = region === 'ALL'
+          ? [...LEADERS_DATA]
+          : LEADERS_DATA.filter(l => l.region === region);
+
+        if (preferUncollected) {
+          const uncollected = pool.filter(l => !unlockedLeaders.has(l.id));
+          if (uncollected.length > 0) {
+            pool = uncollected;
+          }
+        }
+
+        // 加权抽取（SSR: 25%, SR: 40%, R: 35%）
+        const weighted = [];
+        pool.forEach(item => {
+          const w = item.rarity === 'SSR' ? 2 : (item.rarity === 'SR' ? 3 : 4);
+          for (let i = 0; i < w; i++) weighted.push(item);
+        });
+        const chosen = weighted[Math.floor(Math.random() * weighted.length)];
+        return { mode: 'collection', data: chosen };
+
+      } else if (currentMode === 'quiz') {
+        const noRepeat = document.getElementById('chk-no-repeat-quiz').checked;
+        let availableIndices = QUIZ_DATA.map((_, idx) => idx);
+
+        if (noRepeat) {
+          const unused = availableIndices.filter(idx => !usedQuizIndices.has(idx));
+          if (unused.length > 0) {
+            availableIndices = unused;
+          } else {
+            // 30题全部答完后自动重置一轮
+            usedQuizIndices.clear();
+            showToast('🎉 恭喜！30道题已全部抽完，已为您开启新一轮题库！');
+          }
+        }
+
+        const chosenIdx = availableIndices[Math.floor(Math.random() * availableIndices.length)];
+        usedQuizIndices.add(chosenIdx);
+        updateQuizRemainingUI();
+        return { mode: 'quiz', index: chosenIdx, data: QUIZ_DATA[chosenIdx] };
+
+      } else {
+        // 自定义名单/奖池模式
+        const idx = Math.floor(Math.random() * customPool.length);
+        const text = customPool[idx];
+        const removeAfterDraw = document.getElementById('chk-remove-drawn-custom').checked;
+        if (removeAfterDraw) {
+          customPool.splice(idx, 1);
+          localStorage.setItem('my_gacha_custom_pool', JSON.stringify(customPool));
+          updateCustomPoolUI();
+        }
+        return { mode: 'custom', data: text };
+      }
+    }
+
+    // 打开掉出的扭蛋，展示裂开动画与结果卡片
+    function openDroppedCapsule() {
+      if (!pendingDrop) return;
+      const drop = pendingDrop;
+      pendingDrop = null;
+
+      document.getElementById('dropped-capsule').classList.add('hidden');
+      playSound('open');
+
+      const modal = document.getElementById('result-modal');
+      const crackStage = document.getElementById('cracking-stage');
+      const cardStage = document.getElementById('reveal-card-stage');
+      const quizStage = document.getElementById('reveal-quiz-stage');
+
+      // 设置裂开动画外壳颜色
+      const topShell = document.getElementById('modal-cap-top');
+      const botShell = document.getElementById('modal-cap-bottom');
+      topShell.style.backgroundColor = drop.colors ? drop.colors.top : '#f43f5e';
+      botShell.style.backgroundColor = drop.colors ? drop.colors.bottom : '#ffffff';
+      topShell.classList.remove('crack-top');
+      botShell.classList.remove('crack-bottom');
+      void topShell.offsetWidth;
+      topShell.classList.add('crack-top');
+      botShell.classList.add('crack-bottom');
+
+      modal.classList.remove('hidden');
+      crackStage.classList.remove('hidden');
+      cardStage.classList.add('hidden');
+      quizStage.classList.add('hidden');
+
+      // 450ms 裂开动画后显示正式内容并触发彩带
+      setTimeout(() => {
+        crackStage.classList.add('hidden');
+        launchConfetti();
+
+        if (drop.mode === 'collection') {
+          renderLeaderResult(drop.data);
+          cardStage.classList.remove('hidden');
+        } else if (drop.mode === 'custom') {
+          renderCustomResult(drop.data);
+          cardStage.classList.remove('hidden');
+        } else if (drop.mode === 'quiz') {
+          renderQuizResult(drop.index, drop.data);
+          quizStage.classList.remove('hidden');
+        }
+      }, 450);
+    }
+
+    // 渲染模式一：历史领袖卡片
+    function renderLeaderResult(leader) {
+      const box = document.getElementById('reveal-card-box');
+      const headerBg = document.getElementById('card-header-bg');
+      const rarityBadge = document.getElementById('card-rarity-badge');
+
+      box.className = 'bg-white rounded-3xl overflow-hidden shadow-2xl ';
+      if (leader.rarity === 'SSR') {
+        box.classList.add('ssr-glow');
+        headerBg.className = 'p-5 text-white relative bg-gradient-to-br from-amber-500 via-orange-500 to-red-600';
+        rarityBadge.className = 'px-3 py-0.5 rounded-full text-xs font-black tracking-wider bg-yellow-300 text-red-900 shadow';
+        rarityBadge.textContent = '★★★ SSR 建国核心领袖';
+      } else if (leader.rarity === 'SR') {
+        box.classList.add('sr-glow');
+        headerBg.className = 'p-5 text-white relative bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-700';
+        rarityBadge.className = 'px-3 py-0.5 rounded-full text-xs font-black tracking-wider bg-purple-200 text-purple-950 shadow';
+        rarityBadge.textContent = '★★ SR 重要代表领袖';
+      } else {
+        box.classList.add('r-glow');
+        headerBg.className = 'p-5 text-white relative bg-gradient-to-br from-blue-600 via-sky-600 to-cyan-600';
+        rarityBadge.className = 'px-3 py-0.5 rounded-full text-xs font-black tracking-wider bg-white text-blue-900 shadow';
+        rarityBadge.textContent = '★ R 历史建国功臣';
+      }
+
+      document.getElementById('card-region-badge').textContent = `📍 ${leader.region}`;
+      document.getElementById('card-avatar').textContent = leader.avatar;
+      document.getElementById('card-name').textContent = leader.name;
+      document.getElementById('card-role').textContent = leader.role;
+      document.getElementById('card-desc').textContent = leader.desc;
+
+      // 更新图鉴进度
+      const isNew = !unlockedLeaders.has(leader.id);
+      const newTag = document.getElementById('card-new-tag');
+      if (isNew) {
+        unlockedLeaders.add(leader.id);
+        localStorage.setItem('my_gacha_dex', JSON.stringify([...unlockedLeaders]));
+        updateDexUI();
+        newTag.classList.remove('hidden');
+      } else {
+        newTag.classList.add('hidden');
+      }
+
+      addHistoryRecord(`[${leader.rarity}] ${leader.name}`, leader.region, '🎴');
+    }
+
+    // 渲染模式三：自定义名单/奖池结果
+    function renderCustomResult(itemText) {
+      const box = document.getElementById('reveal-card-box');
+      box.className = 'bg-white rounded-3xl overflow-hidden shadow-2xl ssr-glow';
+      document.getElementById('card-header-bg').className = 'p-5 text-white relative bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700';
+      document.getElementById('card-rarity-badge').className = 'px-3 py-0.5 rounded-full text-xs font-black tracking-wider bg-yellow-300 text-emerald-950 shadow';
+      document.getElementById('card-rarity-badge').textContent = '🎉 幸运扭蛋抽取结果';
+      document.getElementById('card-region-badge').textContent = '课堂互动';
+      document.getElementById('card-avatar').textContent = '🎁';
+      document.getElementById('card-name').textContent = itemText;
+      document.getElementById('card-role').textContent = '恭喜抽中以上幸运名额 / 课堂奖励！';
+      document.getElementById('card-desc').textContent = '由老师自定义奖池随机摇出。点击下方“再扭一次”可继续抽取下一位幸运儿！';
+      document.getElementById('card-new-tag').classList.add('hidden');
+
+      addHistoryRecord(itemText, '自定义奖池', '🎁');
+    }
+
+    // 渲染模式二：四选一选择题
+    function renderQuizResult(qIndex, qObj) {
+      currentQuizIndex = qIndex;
+      currentQuizObj = qObj;
+      quizAnswered = false;
+
+      document.getElementById('quiz-q-number').textContent = `题库第 ${qIndex + 1} 题`;
+      document.getElementById('quiz-question-text').textContent = qObj.q;
+
+      const optionsContainer = document.getElementById('quiz-options-container');
+      optionsContainer.innerHTML = '';
+      const labels = ['A', 'B', 'C', 'D'];
+
+      qObj.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/60 font-bold text-sm sm:text-base text-slate-700 transition flex items-center gap-3';
+        btn.innerHTML = `
+          <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 font-black flex items-center justify-center shrink-0">${labels[idx]}</span>
+          <span>${optText}</span>
+        `;
+        btn.onclick = () => submitQuizAnswer(idx, btn);
+        optionsContainer.appendChild(btn);
+      });
+
+      document.getElementById('quiz-feedback').classList.add('hidden');
+      document.getElementById('quiz-footer-btns').classList.add('hidden');
+    }
+
+    function submitQuizAnswer(selectedIdx, clickedBtn) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+
+      const correctIdx = currentQuizObj.ans;
+      const allBtns = document.querySelectorAll('.quiz-opt-btn');
+      const feedbackEl = document.getElementById('quiz-feedback');
+      const labels = ['A', 'B', 'C', 'D'];
+
+      allBtns.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('hover:border-indigo-400', 'hover:bg-indigo-50/60');
+        if (idx === correctIdx) {
+          btn.classList.remove('border-slate-200');
+          btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+          btn.querySelector('span:first-child').className = 'w-8 h-8 rounded-xl bg-emerald-500 text-white font-black flex items-center justify-center shrink-0';
+        }
+      });
+
+      if (selectedIdx === correctIdx) {
+        playSound('correct');
+        quizCombo++;
+        const bonus = quizCombo >= 3 ? 5 : 0;
+        const gained = 15 + bonus;
+        quizScore += gained;
+
+        feedbackEl.className = 'rounded-2xl p-3.5 text-sm font-bold bg-emerald-100 text-emerald-900 border border-emerald-300';
+        feedbackEl.innerHTML = `✅ 回答正确！获得 <strong>+${gained} 分</strong>${bonus > 0 ? `（含 ${quizCombo} 连击加成 +5 分🔥）` : ''}`;
+        addHistoryRecord(`第${currentQuizIndex + 1}题 答对 (+${gained}分)`, `连击 ${quizCombo}`, '✅');
+        launchConfetti();
+      } else {
+        playSound('wrong');
+        quizCombo = 0;
+        clickedBtn.classList.remove('border-slate-200');
+        clickedBtn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+        clickedBtn.querySelector('span:first-child').className = 'w-8 h-8 rounded-xl bg-rose-500 text-white font-black flex items-center justify-center shrink-0';
+
+        feedbackEl.className = 'rounded-2xl p-3.5 text-sm font-bold bg-rose-100 text-rose-900 border border-rose-300';
+        feedbackEl.innerHTML = `❌ 遗憾答错了！正确答案是 <strong>${labels[correctIdx]}. ${currentQuizObj.options[correctIdx]}</strong>`;
+        addHistoryRecord(`第${currentQuizIndex + 1}题 答错`, `正解: ${labels[correctIdx]}`, '❌');
+      }
+
+      document.getElementById('score-val').textContent = quizScore;
+      document.getElementById('combo-val').textContent = quizCombo;
+      feedbackEl.classList.remove('hidden');
+      document.getElementById('quiz-footer-btns').classList.remove('hidden');
+    }
+
+    function closeResultModal() {
+      document.getElementById('result-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 6. 模式切换与 UI 同步
+    // =========================================================================
+    function switchMode(mode) {
+      currentMode = mode;
+
+      // 切换顶部按钮激活样式
+      const tabs = {
+        collection: document.getElementById('tab-collection'),
+        quiz: document.getElementById('tab-quiz'),
+        custom: document.getElementById('tab-custom')
+      };
+      Object.keys(tabs).forEach(k => {
+        if (k === mode) {
+          tabs[k].className = 'px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-blue-600 text-white shadow';
+        } else {
+          tabs[k].className = 'px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-blue-700';
+        }
+      });
+
+      // 隐藏掉出未开的旧扭蛋
+      pendingDrop = null;
+      document.getElementById('dropped-capsule').classList.add('hidden');
+
+      // 切换右侧控制面板与顶部状态
+      document.getElementById('controls-collection').classList.add('hidden');
+      document.getElementById('controls-quiz').classList.add('hidden');
+      document.getElementById('controls-custom').classList.add('hidden');
+      document.getElementById('btn-dex-modal').classList.add('hidden');
+      document.getElementById('quiz-score-bar').classList.add('hidden');
+      document.getElementById('quiz-score-bar').classList.remove('flex');
+
+      if (mode === 'collection') {
+        document.getElementById('controls-collection').classList.remove('hidden');
+        document.getElementById('btn-dex-modal').classList.remove('hidden');
+        document.getElementById('panel-title').textContent = '🎴 历史领袖图鉴模式';
+        document.getElementById('mode-banner-text').textContent = '当前模式：历史领袖图鉴抽卡 — 点击旋钮摇出1963建国功臣！';
+        updatePoolCount();
+      } else if (mode === 'quiz') {
+        document.getElementById('controls-quiz').classList.remove('hidden');
+        document.getElementById('quiz-score-bar').classList.remove('hidden');
+        document.getElementById('quiz-score-bar').classList.add('flex');
+        document.getElementById('panel-title').textContent = '🧠 扭蛋答题大挑战';
+        document.getElementById('panel-badge').textContent = '内置 30 题';
+        document.getElementById('mode-banner-text').textContent = '当前模式：扭蛋答题大挑战 — 摇出题目扭蛋进行课堂抢答！';
+        updateQuizRemainingUI();
+      } else if (mode === 'custom') {
+        document.getElementById('controls-custom').classList.remove('hidden');
+        document.getElementById('panel-title').textContent = '🎁 自定义名单 / 奖池模式';
+        document.getElementById('mode-banner-text').textContent = '当前模式：自定义名单与课堂奖池 — 点击旋钮抽取幸运儿！';
+        updateCustomPoolUI();
+      }
+
+      stirBalls(8);
+    }
+
+    function updatePoolCount() {
+      const region = document.getElementById('region-filter').value;
+      const count = region === 'ALL'
+        ? LEADERS_DATA.length
+        : LEADERS_DATA.filter(l => l.region === region).length;
+      document.getElementById('panel-badge').textContent = `当前卡池 ${count} 人`;
+    }
+
+    function updateQuizRemainingUI() {
+      const rem = QUIZ_DATA.length - usedQuizIndices.size;
+      document.getElementById('quiz-remaining-count').textContent = rem;
+    }
+
+    function resetQuizProgress() {
+      usedQuizIndices.clear();
+      quizScore = 0;
+      quizCombo = 0;
+      document.getElementById('score-val').textContent = '0';
+      document.getElementById('combo-val').textContent = '0';
+      updateQuizRemainingUI();
+      showToast('已重置30题题库与当前积分！');
+    }
+
+    function updateCustomPoolUI() {
+      document.getElementById('custom-pool-count').textContent = customPool.length;
+      document.getElementById('panel-badge').textContent = `奖池剩余 ${customPool.length} 项`;
+    }
+
+    // =========================================================================
+    // 7. 历史记录与图鉴弹窗管理
+    // =========================================================================
+    function addHistoryRecord(title, subtitle, icon) {
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      drawHistory.unshift({ title, subtitle, icon, timeStr });
+      if (drawHistory.length > 30) drawHistory.pop();
+      renderHistoryList();
+    }
+
+    function renderHistoryList() {
+      const listEl = document.getElementById('history-list');
+      if (drawHistory.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs">还没有扭蛋记录哦，快点击左侧旋钮开始吧！</div>`;
+        return;
+      }
+      listEl.innerHTML = drawHistory.map(item => `
+        <div class="flex items-center justify-between bg-slate-50 hover:bg-blue-50/60 px-3.5 py-2.5 rounded-2xl border border-slate-100 transition">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-lg shrink-0">${item.icon}</span>
+            <div class="truncate">
+              <div class="text-xs sm:text-sm font-bold text-slate-800 truncate">${item.title}</div>
+              <div class="text-[11px] text-slate-500">${item.subtitle}</div>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400 shrink-0 ml-2">${item.timeStr}</span>
+        </div>
+      `).join('');
+    }
+
+    function clearHistory() {
+      drawHistory = [];
+      renderHistoryList();
+    }
+
+    function updateDexUI() {
+      const count = unlockedLeaders.size;
+      document.getElementById('dex-progress-badge').textContent = `${count}/${LEADERS_DATA.length}`;
+      const modalCount = document.getElementById('dex-modal-count');
+      if (modalCount) modalCount.textContent = count;
+    }
+
+    function openDexModal() {
+      updateDexUI();
+      const grid = document.getElementById('dex-grid');
+      grid.innerHTML = LEADERS_DATA.map(leader => {
+        const isUnlocked = unlockedLeaders.has(leader.id);
+        if (!isUnlocked) {
+          return `
+            <div class="bg-slate-200/70 border-2 border-dashed border-slate-300 rounded-2xl p-4 flex flex-col items-center justify-center text-center min-h-[155px]">
+              <div class="w-12 h-12 rounded-full bg-slate-300 text-slate-500 flex items-center justify-center text-xl font-black mb-2">?</div>
+              <div class="text-xs font-black text-slate-500">未解锁领袖</div>
+              <div class="text-[11px] text-slate-400 mt-1">所属地区：${leader.region}</div>
+            </div>
+          `;
+        }
+        const badgeColor = leader.rarity === 'SSR'
+          ? 'bg-amber-400 text-amber-950'
+          : (leader.rarity === 'SR' ? 'bg-purple-500 text-white' : 'bg-blue-500 text-white');
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-black px-2 py-0.5 rounded-lg ${badgeColor}">${leader.rarity}</span>
+                <span class="text-[11px] font-bold text-slate-400">${leader.region}</span>
+              </div>
+              <div class="flex items-center gap-2.5 mb-2">
+                <span class="text-2xl">${leader.avatar}</span>
+                <div>
+                  <h4 class="text-sm font-black text-slate-800">${leader.name}</h4>
+                  <p class="text-[11px] text-blue-600 font-bold">${leader.role}</p>
+                </div>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">${leader.desc}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('dex-modal').classList.remove('hidden');
+    }
+
+    function closeDexModal() {
+      document.getElementById('dex-modal').classList.add('hidden');
+    }
+
+    function unlockAllDexDemo() {
+      LEADERS_DATA.forEach(l => unlockedLeaders.add(l.id));
+      localStorage.setItem('my_gacha_dex', JSON.stringify([...unlockedLeaders]));
+      updateDexUI();
+      openDexModal();
+      showToast('✨ 已解锁全部 11 位历史领袖图鉴！');
+    }
+
+    function resetDex() {
+      unlockedLeaders.clear();
+      localStorage.removeItem('my_gacha_dex');
+      updateDexUI();
+      openDexModal();
+      showToast('图鉴收集进度已清零');
+    }
+
+    // =========================================================================
+    // 8. 教师自定义奖池设置弹窗
+    // =========================================================================
+    function openSettingsModal() {
+      document.getElementById('custom-items-textarea').value = customPool.join('\n');
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function loadPreset(type) {
+      const textarea = document.getElementById('custom-items-textarea');
+      if (type === 'rewards') {
+        textarea.value = DEFAULT_CUSTOM_POOL.join('\n');
+      } else if (type === 'students') {
+        textarea.value = [
+          "1号 陈伟明", "2号 林美玲", "3号 阿末扎希", "4号 普丽雅",
+          "5号 黄俊杰", "6号 努鲁艾因", "7号 张家豪", "8号 西蒂诺哈丽莎",
+          "9号 李欣怡", "10号 拉惹古玛"
+        ].join('\n');
+      } else if (type === 'groups') {
+        textarea.value = [
+          "第1组：马来亚联合邦代表团",
+          "第2组：砂拉越代表团",
+          "第3组：沙巴代表团",
+          "第4组：新加坡代表团",
+          "第5组：葛波委员会观察员"
+        ].join('\n');
+      }
+    }
+
+    function saveCustomPool() {
+      const raw = document.getElementById('custom-items-textarea').value;
+      const lines = raw.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+      if (lines.length === 0) {
+        showToast('⚠️ 请至少输入一项内容！');
+        return;
+      }
+      customPool = lines;
+      localStorage.setItem('my_gacha_custom_pool', JSON.stringify(customPool));
+      updateCustomPoolUI();
+      closeSettingsModal();
+      switchMode('custom');
+      showToast(`✅ 已保存 ${customPool.length} 个项目并切换到自定义奖池模式！`);
+    }
+
+    // =========================================================================
+    // 9. 开蛋五彩礼花特效 (Confetti) & 轻提示
+    // =========================================================================
+    function launchConfetti() {
+      const cCanvas = document.getElementById('confetti-canvas');
+      const cCtx = cCanvas.getContext('2d');
+      cCanvas.width = window.innerWidth;
+      cCanvas.height = window.innerHeight;
+
+      const pieces = [];
+      const colors = ['#facc15', '#3b82f6', '#ef4444', '#10b981', '#a855f7', '#ec4899'];
+      for (let i = 0; i < 85; i++) {
+        pieces.push({
+          x: cCanvas.width / 2 + (Math.random() - 0.5) * 160,
+          y: cCanvas.height / 2,
+          vx: (Math.random() - 0.5) * 16,
+          vy: (Math.random() - 0.8) * 18,
+          size: Math.random() * 8 + 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12
+        });
+      }
+
+      let frame = 0;
+      function drawConfetti() {
+        cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+        pieces.forEach(p => {
+          p.vy += 0.45;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vRot;
+
+          cCtx.save();
+          cCtx.translate(p.x, p.y);
+          cCtx.rotate((p.rot * Math.PI) / 180);
+          cCtx.fillStyle = p.color;
+          cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          cCtx.restore();
+        });
+        frame++;
+        if (frame < 75) {
+          requestAnimationFrame(drawConfetti);
+        } else {
+          cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+        }
+      }
+      drawConfetti();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast-box');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 10. 页面初始化
+    // =========================================================================
+    window.addEventListener('resize', resizeCapsuleCanvas);
+    window.onload = function () {
+      initCapsuleBalls();
+      animateCapsuleBalls();
+      updateDexUI();
+      updatePoolCount();
+      updateCustomPoolUI();
+    };
+  </script>
+</body>
+</html>
